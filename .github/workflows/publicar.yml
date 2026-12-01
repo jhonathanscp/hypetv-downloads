@@ -1,0 +1,24 @@
+# Publica no release "apps" cada arquivo que chega em publicar/ na main, por cima do que tem o mesmo nome. Os links
+# curtos do site (hypetvbr.com/samsung, /tvbox…) levam a esse release, então nenhum link muda.
+name: Publicar no release apps
+on:
+  push:
+    branches: [main]
+    paths: ["publicar/**"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Enviar para o release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          shopt -s nullglob
+          files=(publicar/*)
+          [ ${#files[@]} -gt 0 ] || { echo "nada em publicar/"; exit 0; }
+          gh release upload apps "${files[@]}" --clobber -R "$GITHUB_REPOSITORY"
+          gh release view apps -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[] | "\(.name) \(.size)"'
